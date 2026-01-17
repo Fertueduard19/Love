@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="ro">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Secretos</title>
+
+  <style>
+    :root { font-family: system-ui, Segoe UI, Roboto, Arial, sans-serif; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      background: #f7d6df;
+    }
+
+    .card {
+      width: min(720px, 92vw);
+      background: #ffdfe7;
+      border-radius: 18px;
+      padding: 28px;
+      box-shadow: 0 10px 30px rgba(0,0,0,.12);
+      text-align: center;
+    }
+
+    .titleRow {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 28px;
+      color: #b4232c;
+      line-height: 1.1;
+    }
+
+    /* GIF sticker */
+    .gifSticker {
+      width: 84px;
+      height: 84px;
+      object-fit: contain;
+      border-radius: 18px;
+      background: rgba(255,255,255,0.7);
+      box-shadow: 0 10px 18px rgba(0,0,0,.12);
+      padding: 6px;
+    }
+
+    .arena {
+      position: relative;
+      height: 270px;
+      border-radius: 14px;
+      background: rgba(255,255,255,.35);
+      overflow: hidden;
+
+      /* totul pe centru */
+      display: grid;
+      place-items: center;
+    }
+
+    /* rândul de start: DA + NU centrate */
+    .buttonRow {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      z-index: 2;
+    }
+
+    button {
+      border: 0;
+      border-radius: 10px;
+      padding: 12px 18px;
+      font-weight: 700;
+      cursor: pointer;
+      user-select: none;
+      transition: transform .12s ease, filter .12s ease;
+      will-change: transform;
+    }
+
+    #yesBtn {
+      background: #18a34a;
+      color: #fff;
+      font-size: 18px;
+      transform: scale(1);
+    }
+
+    #noBtn {
+      background: #dc2626;
+      color: #fff;
+      font-size: 14px;
+    }
+
+    /* după ce începe „fuga” */
+    #noBtn.flee {
+      position: absolute;
+      z-index: 3;
+      left: 0;
+      top: 0;
+    }
+
+    .hint {
+      margin-top: 14px;
+      font-size: 14px;
+      opacity: .75;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="card">
+    <div class="titleRow">
+      <!-- IMPORTANT: pune GIF-ul tău în folder ca sticker.gif -->
+      <img class="gifSticker" src="sticker.gif" alt="Sticker drăguț">
+      <h1>Ma mai iubesti?</h1>
+    </div>
+
+    <div class="arena" id="arena">
+      <div class="buttonRow" id="buttonRow">
+        <button id="yesBtn">DA</button>
+        <button id="noBtn">NU</button>
+      </div>
+    </div>
+
+    <div class="hint">Încearcă să apeși NU</div>
+  </div>
+
+  <script>
+    const arena = document.getElementById("arena");
+    const row = document.getElementById("buttonRow");
+    const yesBtn = document.getElementById("yesBtn");
+    const noBtn = document.getElementById("noBtn");
+
+    const messages = [
+      "NU",
+      "Ești sigura?",
+      "Chiar sigura?",
+      "Mai gândește-te 🙃",
+      "Ultima șansă!",
+      "Nu mă răni 😭",
+      "NU AI DE ALES!"
+    ];
+
+    let msgIndex = 0;
+    let yesScale = 1;
+    let initialized = false;
+
+    function initNoToAbsolute() {
+      if (initialized) return;
+      initialized = true;
+
+      // prinde poziția lui NO cât încă e în rând (centrat)
+      const arenaRect = arena.getBoundingClientRect();
+      const noRect = noBtn.getBoundingClientRect();
+
+      const x = Math.floor(noRect.left - arenaRect.left);
+      const y = Math.floor(noRect.top - arenaRect.top);
+
+      noBtn.classList.add("flee");
+
+      // scoatem NO din rând și îl punem în arena ca să poată fugi
+      row.removeChild(noBtn);
+      arena.appendChild(noBtn);
+
+      noBtn.style.left = x + "px";
+      noBtn.style.top = y + "px";
+    }
+
+    function moveNoRandom() {
+      const rect = arena.getBoundingClientRect();
+      const pad = 12;
+
+      const bw = noBtn.offsetWidth;
+      const bh = noBtn.offsetHeight;
+
+      const maxX = Math.max(pad, rect.width - bw - pad);
+      const maxY = Math.max(pad, rect.height - bh - pad);
+
+      const x = Math.floor(pad + Math.random() * (maxX - pad));
+      const y = Math.floor(pad + Math.random() * (maxY - pad));
+
+      noBtn.style.left = x + "px";
+      noBtn.style.top  = y + "px";
+    }
+
+    function growYes() {
+      yesScale = Math.min(yesScale * 1.22, 3.6);
+      yesBtn.style.transform = `scale(${yesScale})`;
+      yesBtn.style.filter = `brightness(${1 + (yesScale - 1) * 0.12})`;
+    }
+
+    function cycleNoText() {
+      msgIndex = (msgIndex + 1) % messages.length;
+      noBtn.textContent = messages[msgIndex];
+    }
+
+    function handleNoInteract(e) {
+      e.preventDefault();
+      initNoToAbsolute();
+      cycleNoText();
+      growYes();
+      moveNoRandom();
+    }
+
+    // hover pe desktop: fuge + DA crește
+    noBtn.addEventListener("mouseenter", handleNoInteract);
+
+    // click/touch: la fel
+    noBtn.addEventListener("click", handleNoInteract);
+    noBtn.addEventListener("touchstart", handleNoInteract, { passive: false });
+
+    yesBtn.addEventListener("click", () => {
+      window.location.href = "yes.html";
+    });
+  </script>
+</body>
+</html>
